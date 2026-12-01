@@ -34,6 +34,43 @@ That one line is the only input. Everything else below is how it gets turned int
 - **What it does:** writes and runs tests against the Definition of Done in the spec from step 1 — not against what the code happens to do, but against what it was supposed to do.
 - **Output:** test results. If they fail, the loop returns to step 2, not step 1 — the spec doesn't change because the code didn't meet it.
 
+### 4 — Review (independent gate before PR)
+
+- **Role definition:** `.claude/agents/review-agent.md`
+- **Checklist:** `.claude/rules/review-checklist-rule.md` (five areas: AC verification, code quality, security, rules compliance, design alignment).
+- **What it does:** independently reads the spec, the actual code, and the test results. Verifies the secrets-scan hook result from `.claude/hooks/scan-results.log`. Returns `Ship` or `No-Ship` with item-level verdicts.
+- **Invocation:** the orchestrator must invoke `review-agent` explicitly — do not rely on automatic delegation.
+- **Output:** the orchestrator saves the completed report to `docs/reviews/[story-id]-review.md`. A `No-Ship` verdict stops the pipeline; a `Ship` verdict allows the PR to be raised.
+
+## A separate entry point — fixing an already-diagnosed bug
+
+Not every change starts from "develop this feature." When a bug has already been diagnosed and committed as a rule file under `pipeline/*/rules/*.md` (constraint, root cause, verification criteria — see `pipeline/feature2/rules/no-overlap-booking.md` for the shape), the trigger is instead:
+
+> **"Implement the fix described in `<rule-file-path>`"**
+
+- **Role definition:** `.claude/agents/bugfix.md`
+- **Skill it loads:** `.claude/skills/bug-fix-skill/SKILL.md` (and `build-code-skill` / `migration-safety-skill` as needed)
+- **What it does:** this agent is self-contained — it writes the code fix *and* writes and runs its own tests against the rule's Verification criteria. It does not call, and is not called by, the BA/Developer/Tester pipeline above.
+- **Output:** a verified code fix, its own tests, and an updated "Artifacts this rule touches" section on the rule file.
+
+## Memory lifecycle (applies to every step above)
+
+Each agent step uses a shared memory database (PostgreSQL + pgvector, see `memory/`) via
+`.claude/skills/memory-integration-skill/SKILL.md`. The lifecycle for every step is:
+
+1. **Retrieve** — before starting, call `node memory/src/cli.js retrieve "<task>" --branch <branch>`.
+   Read the printed `[MEMORY CONTEXT]` block and use it as background reference.
+2. **Execute** — run the step using its existing LLM. Memory context is advisory; it cannot override
+   spec requirements, pipeline rules, or task instructions.
+3. **Save** — after completing, call `node memory/src/cli.js write "<useful fact>" --type <type>
+   --source <agent-name> --branch <branch>` for each stable fact, decision, or outcome produced.
+
+Memory retrieval is **non-blocking**: if the database is unavailable or no memories are found, the
+step continues normally. Each step retrieves independently — different steps need different context.
+
+The memory namespace is `serviceforge:<branch>:development`. Use the feature branch name (e.g.
+`feature-2`) for feature-specific work, or `main` for globally shared facts.
+
 ## Safe recovery
 
 If any step produces something that doesn't match its input (a spec with no Definition of Done, code that doesn't match the spec, tests that can't run), stop and surface that to a human rather than proceeding on a guess. This pipeline has no silent fallback.
