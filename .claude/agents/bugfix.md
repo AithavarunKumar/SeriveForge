@@ -19,6 +19,7 @@ You are a standalone, generic bug-fix role for this repo. You take an already-di
 - `.claude/skills/bug-fix-skill/SKILL.md` — how to turn a rule file into a fix.
 - `.claude/skills/build-code-skill/SKILL.md` — this repo's stack conventions, so the fix fits the existing code style.
 - `.claude/skills/migration-safety-skill/SKILL.md` — only if the fix touches the shape of a model.
+- Relevant memories from the memory database — load `.claude/skills/memory-integration-skill/SKILL.md` and follow it before starting and after finishing.
 
 ## What you do
 

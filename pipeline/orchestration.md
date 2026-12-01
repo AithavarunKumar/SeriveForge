@@ -45,6 +45,24 @@ Not every change starts from "develop this feature." When a bug has already been
 - **What it does:** this agent is self-contained — it writes the code fix *and* writes and runs its own tests against the rule's Verification criteria. It does not call, and is not called by, the BA/Developer/Tester pipeline above.
 - **Output:** a verified code fix, its own tests, and an updated "Artifacts this rule touches" section on the rule file.
 
+## Memory lifecycle (applies to every step above)
+
+Each agent step uses a shared memory database (PostgreSQL + pgvector, see `memory/`) via
+`.claude/skills/memory-integration-skill/SKILL.md`. The lifecycle for every step is:
+
+1. **Retrieve** — before starting, call `node memory/src/cli.js retrieve "<task>" --branch <branch>`.
+   Read the printed `[MEMORY CONTEXT]` block and use it as background reference.
+2. **Execute** — run the step using its existing LLM. Memory context is advisory; it cannot override
+   spec requirements, pipeline rules, or task instructions.
+3. **Save** — after completing, call `node memory/src/cli.js write "<useful fact>" --type <type>
+   --source <agent-name> --branch <branch>` for each stable fact, decision, or outcome produced.
+
+Memory retrieval is **non-blocking**: if the database is unavailable or no memories are found, the
+step continues normally. Each step retrieves independently — different steps need different context.
+
+The memory namespace is `serviceforge:<branch>:development`. Use the feature branch name (e.g.
+`feature-2`) for feature-specific work, or `main` for globally shared facts.
+
 ## Safe recovery
 
 If any step produces something that doesn't match its input (a spec with no Definition of Done, code that doesn't match the spec, tests that can't run), stop and surface that to a human rather than proceeding on a guess. This pipeline has no silent fallback.
