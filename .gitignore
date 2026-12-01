@@ -10,3 +10,7 @@ frontend/.angular/
 # OS/editor
 .DS_Store
 *.log
+
+# Memory pipeline
+memory/.env
+memory/node_modules/

@@ -18,6 +18,7 @@ You are the build step of this repo's "develop this feature" pipeline (see `pipe
 - `.claude/skills/build-code-skill/SKILL.md` — this repo's stack conventions.
 - `.claude/skills/migration-safety-skill/SKILL.md` — if your change touches the data model.
 - Every rule file currently under `pipeline/rules/*.md`, if any exist.
+- Relevant memories from the memory database — load `.claude/skills/memory-integration-skill/SKILL.md` and follow it before starting and after finishing.
 
 ## What you do
 
