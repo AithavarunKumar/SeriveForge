@@ -61,15 +61,22 @@ public class TechnicianAvailabilityService {
 
         List<Job> existingJobs = dataStore.getJobsForTechnician(technicianId);
 
-        boolean hasConflict = existingJobs.stream()
-                .anyMatch(existing -> existing.getStartTime().equals(startTime));
-        // ^ Bug: this only catches an exact start-time match. It does not detect a genuine
-        //   interval overlap (e.g. an existing 9:00-11:00 job and a new 10:00-12:00 job for the
-        //   same technician), so overlapping bookings are silently accepted.
+        LocalDateTime newEffectiveEnd = endTime.plusMinutes(TRAVEL_BUFFER_MINUTES);
 
-        if (hasConflict) {
+        Optional<Job> conflicting = existingJobs.stream()
+                .filter(existing -> {
+                    LocalDateTime existingEffectiveEnd = existing.getEndTime().plusMinutes(TRAVEL_BUFFER_MINUTES);
+                    return startTime.isBefore(existingEffectiveEnd)
+                        && newEffectiveEnd.isAfter(existing.getStartTime());
+                })
+                .findFirst();
+
+        if (conflicting.isPresent()) {
+            Job c = conflicting.get();
             throw new IllegalStateException(
-                    "Technician " + technician.getName() + " already has a job at " + startTime);
+                    "Technician " + technician.getName() + " is unavailable: conflicts with job #"
+                    + c.getId() + " (" + c.getStartTime() + " – " + c.getEndTime()
+                    + " plus " + TRAVEL_BUFFER_MINUTES + "min travel buffer)");
         }
 
         Job job = new Job(dataStore.nextJobId(), technicianId, customerName, startTime, endTime, JobStatus.SCHEDULED);

@@ -11,12 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Note for anyone extending this suite: this class covers the happy path and the one conflict
- * case Feature 1 actually catches (an exact start-time match). It does NOT test a genuine
- * interval overlap with a different start time — see
- * pipeline/features/feature-1-technician-availability.md, "Known issue," and
- * TechnicianAvailabilityService.bookJob(...) for why. Adding that test is part of the exercise,
- * not an oversight to quietly fix here.
+ * Covers: happy path, exact start-time conflict, genuine interval overlap (including
+ * travel-buffer overlap), and unknown technician.
  */
 class TechnicianAvailabilityServiceTest {
 
@@ -32,7 +28,9 @@ class TechnicianAvailabilityServiceTest {
 
     @Test
     void booksAJobForAnAvailableTechnician() {
-        LocalDateTime start = LocalDateTime.now().withHour(16).withMinute(0).withSecond(0).withNano(0);
+        // Technician 1 seeded jobs: 09:00-11:00 and 14:00-15:30.
+        // Effective end of second job = 15:30 + 45min buffer = 16:15, so 17:00 is safely clear.
+        LocalDateTime start = LocalDateTime.now().withHour(17).withMinute(0).withSecond(0).withNano(0);
         LocalDateTime end = start.plusHours(1);
 
         Job job = service.bookJob(1L, "New Customer", start, end);
@@ -48,6 +46,25 @@ class TechnicianAvailabilityServiceTest {
         // Technician 1 already has a seeded job starting at 09:00 (see MockDataStore.seed()).
 
         assertThrows(IllegalStateException.class, () -> service.bookJob(1L, "Conflicting Customer", start, end));
+    }
+
+    @Test
+    void rejectsABookingThatOverlapsAnExistingJobWithDifferentStartTime() {
+        // Technician 1 has a seeded job 09:00-11:00. A new job 10:00-12:00 overlaps it.
+        LocalDateTime start = LocalDateTime.now().withHour(10).withMinute(0).withSecond(0).withNano(0);
+        LocalDateTime end = LocalDateTime.now().withHour(12).withMinute(0).withSecond(0).withNano(0);
+
+        assertThrows(IllegalStateException.class, () -> service.bookJob(1L, "Overlapping Customer", start, end));
+    }
+
+    @Test
+    void rejectsABookingThatFallsWithinTheTravelBuffer() {
+        // Technician 1 seeded job ends at 11:00; buffer extends to 11:45.
+        // A job starting at 11:30 must be rejected even though it doesn't overlap the job itself.
+        LocalDateTime start = LocalDateTime.now().withHour(11).withMinute(30).withSecond(0).withNano(0);
+        LocalDateTime end = start.plusHours(1);
+
+        assertThrows(IllegalStateException.class, () -> service.bookJob(1L, "Buffer Conflict Customer", start, end));
     }
 
     @Test
