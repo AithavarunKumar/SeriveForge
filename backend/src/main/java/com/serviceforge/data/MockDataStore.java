@@ -107,4 +107,18 @@ public class MockDataStore {
     public List<PartReservation> getAllReservations() {
         return Collections.unmodifiableList(reservations);
     }
+
+    public Optional<PartReservation> findReservationById(Long id) {
+        return reservations.stream().filter(r -> r.getReservationId().equals(id)).findFirst();
+    }
+
+    public Optional<PartReservation> findReservationByRequestId(String requestId) {
+        return reservations.stream().filter(r -> requestId.equals(r.getRequestId())).findFirst();
+    }
+
+    public Optional<PartReservation> findActiveReservationByJobId(Long jobId) {
+        return reservations.stream()
+                .filter(r -> r.getJobId().equals(jobId) && "ACTIVE".equals(r.getStatus()))
+                .findFirst();
+    }
 }

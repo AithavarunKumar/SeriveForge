@@ -16,27 +16,18 @@ public class CreateReservationRequest {
     @Min(1)
     private Integer quantity;
 
-    public Long getJobId() {
-        return jobId;
-    }
+    @NotBlank
+    private String requestId;
 
-    public void setJobId(Long jobId) {
-        this.jobId = jobId;
-    }
+    public Long getJobId()             { return jobId; }
+    public void setJobId(Long jobId)   { this.jobId = jobId; }
 
-    public String getPartId() {
-        return partId;
-    }
+    public String getPartId()                { return partId; }
+    public void setPartId(String partId)     { this.partId = partId; }
 
-    public void setPartId(String partId) {
-        this.partId = partId;
-    }
+    public Integer getQuantity()             { return quantity; }
+    public void setQuantity(Integer q)       { this.quantity = q; }
 
-    public Integer getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
-    }
+    public String getRequestId()             { return requestId; }
+    public void setRequestId(String id)      { this.requestId = id; }
 }

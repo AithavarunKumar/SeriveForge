@@ -14,6 +14,7 @@ You are the verification step of this repo's "develop this feature" pipeline (se
 ## Inputs
 
 - The feature spec at `pipeline/features/feature-N-<slug>.md`, specifically its Definition of Done.
+- The test plan at `pipeline/feature2/test-plan.md` when testing Feature 2 — read the TC→AC mapping before writing any test.
 - The code the developer agent just produced.
 - Relevant memories from the memory database — load `.claude/skills/memory-integration-skill/SKILL.md` and follow it before starting and after finishing.
 
