@@ -49,27 +49,33 @@ public class TechnicianAvailabilityService {
     /**
      * Books a new job for a technician.
      *
-     * KNOWN ISSUE (see pipeline/features/feature-1-technician-availability.md — "Known issue"):
-     * this method is supposed to reject a booking that overlaps an existing one for the same
-     * technician, but the check below only compares exact start times. Two jobs with different
-     * but overlapping start times are currently accepted silently instead of being rejected with
-     * a conflict error. Fixing this should not remove or ignore the travel-buffer decision above.
+     * Rejects the booking with an {@link IllegalStateException} if the requested interval
+     * overlaps any existing job for the same technician, including the 45-minute travel buffer
+     * that is appended to each existing job's end time. The method is synchronized to prevent
+     * concurrent requests from both passing the conflict check before either saves.
      */
-    public Job bookJob(Long technicianId, String customerName, LocalDateTime startTime, LocalDateTime endTime) {
+    public synchronized Job bookJob(Long technicianId, String customerName, LocalDateTime startTime, LocalDateTime endTime) {
         Technician technician = dataStore.findTechnician(technicianId)
                 .orElseThrow(() -> new IllegalArgumentException("No technician with id " + technicianId));
 
         List<Job> existingJobs = dataStore.getJobsForTechnician(technicianId);
 
-        boolean hasConflict = existingJobs.stream()
-                .anyMatch(existing -> existing.getStartTime().equals(startTime));
-        // ^ Bug: this only catches an exact start-time match. It does not detect a genuine
-        //   interval overlap (e.g. an existing 9:00-11:00 job and a new 10:00-12:00 job for the
-        //   same technician), so overlapping bookings are silently accepted.
+        // Full-interval overlap check including the 45-minute travel buffer.
+        // A conflict exists when: newJob.start < existingEffectiveEnd && newJob.end > existingJob.start
+        // See pipeline/rules/no-overlap-booking.md for the authoritative definition.
+        Optional<Job> conflictingJob = existingJobs.stream()
+                .filter(existing -> {
+                    LocalDateTime effectiveEnd = existing.getEndTime().plusMinutes(TRAVEL_BUFFER_MINUTES);
+                    return startTime.isBefore(effectiveEnd) && endTime.isAfter(existing.getStartTime());
+                })
+                .findFirst();
 
-        if (hasConflict) {
+        if (conflictingJob.isPresent()) {
+            Job conflict = conflictingJob.get();
             throw new IllegalStateException(
-                    "Technician " + technician.getName() + " already has a job at " + startTime);
+                    "Technician " + technician.getName() + " already has job id=" + conflict.getId()
+                    + " from " + conflict.getStartTime() + " to " + conflict.getEndTime()
+                    + " (plus 45-min travel buffer) that conflicts with the requested slot");
         }
 
         Job job = new Job(dataStore.nextJobId(), technicianId, customerName, startTime, endTime, JobStatus.SCHEDULED);
