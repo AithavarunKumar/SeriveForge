@@ -7,6 +7,10 @@ frontend/node_modules/
 frontend/dist/
 frontend/.angular/
 
+# MCP server
+mcp-server/node_modules/
+mcp-server/dist/
+
 # OS/editor
 .DS_Store
 *.log

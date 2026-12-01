@@ -42,6 +42,14 @@ public class TechnicianAvailabilityService {
         return dataStore.findTechnician(technicianId);
     }
 
+    public List<Job> getAllJobs() {
+        return dataStore.getAllJobs();
+    }
+
+    public Optional<Job> getJob(Long jobId) {
+        return dataStore.findJob(jobId);
+    }
+
     public List<Job> getJobsForTechnician(Long technicianId) {
         return dataStore.getJobsForTechnician(technicianId);
     }
