@@ -28,6 +28,10 @@ Skills live under `.claude/skills/<skill-name>/SKILL.md` (standard Claude Agent 
 - `spec-generation-skill` — how the BA agent turns intent into a feature spec.
 - `migration-safety-skill` — how to evolve the mock data model without breaking existing consumers (there is no real database, but the same discipline applies to the in-memory model).
 
+## Review standard
+
+Every feature must pass `review-agent` before a PR is raised. The agent reads `.claude/rules/review-checklist-rule.md` as its authority. The pipeline stage order is: tester-agent → review-agent → PR.
+
 ## Memory note for this repo
 
 Feature-by-feature decisions (the facts a later feature may need to retrieve) are logged under `pipeline/decisions/`, one file per feature — starting with `pipeline/decisions/feature-1-decisions.md`. Do not rely on conversation history alone to carry these facts forward; they are committed here specifically so they can be retrieved on demand instead of kept in context permanently.
