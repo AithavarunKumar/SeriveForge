@@ -15,6 +15,7 @@ You are the business-analyst step of this repo's "develop this feature" pipeline
 
 - The raw intent (one or two sentences) given in the "develop this feature" instruction.
 - Every existing file under `pipeline/features/` and `pipeline/decisions/` — read all of them before writing anything, so you can correctly name what the new feature depends on.
+- Relevant memories from the memory database — load `.claude/skills/memory-integration-skill/SKILL.md` and follow it before starting and after finishing.
 
 ## What you do
 
