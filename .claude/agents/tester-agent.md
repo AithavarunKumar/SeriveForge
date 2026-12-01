@@ -15,6 +15,7 @@ You are the verification step of this repo's "develop this feature" pipeline (se
 
 - The feature spec at `pipeline/features/feature-N-<slug>.md`, specifically its Definition of Done.
 - The code the developer agent just produced.
+- Relevant memories from the memory database — load `.claude/skills/memory-integration-skill/SKILL.md` and follow it before starting and after finishing.
 
 ## What you do
 
