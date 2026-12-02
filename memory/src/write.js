@@ -49,6 +49,7 @@ export async function writeMemory(candidate) {
   }
 
   try {
+    // Check for duplicate memories
     const dup = await pool.query(
       `SELECT id FROM memories
        WHERE content = $1 AND repo = $2 AND branch = $3 AND environment = $4 LIMIT 1`,
@@ -56,6 +57,7 @@ export async function writeMemory(candidate) {
     );
     if (dup.rows.length > 0) return { saved: false, reason: 'duplicate — already stored' };
 
+    // Insert the memory into PostgreSQL
     const { rows } = await pool.query(
       `INSERT INTO memories (content, type_tag, source_task, repo, branch, environment, embedding)
        VALUES ($1, $2, $3, $4, $5, $6, $7)

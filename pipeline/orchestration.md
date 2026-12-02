@@ -26,13 +26,15 @@ That one line is the only input. Everything else below is how it gets turned int
 - **Skills it loads:** `.claude/skills/build-code-skill/SKILL.md` (stack conventions) and, if the change touches the data model, `.claude/skills/migration-safety-skill/SKILL.md`.
 - **Rules it must follow:** everything under `pipeline/rules/*.md` that exists at the time (there are none yet — the first one gets written the first time a shipped bug needs a standing rule against recurring).
 - **What it does:** implements the spec from step 1, in the backend and/or frontend as the spec requires, without expanding scope beyond what the spec says.
-- **Output:** working code, committed.
+- **Output:** working code in the working tree, plus the updated spec artifact list.
+- **Commit rule:** the orchestrator must NOT commit these changes. All files stay in the working tree until the human explicitly approves in step 5.
 
 ### 3 — Tester (checks the code against the spec)
 
 - **Role definition:** `.claude/agents/tester-agent.md`
 - **What it does:** writes and runs tests against the Definition of Done in the spec from step 1 — not against what the code happens to do, but against what it was supposed to do.
-- **Output:** test results. If they fail, the loop returns to step 2, not step 1 — the spec doesn't change because the code didn't meet it.
+- **Output:** test results plus test code in the working tree. If tests fail, the loop returns to step 2, not step 1 — the spec doesn't change because the code didn't meet it.
+- **Commit rule:** the orchestrator must NOT commit test files. Everything stays in the working tree alongside the developer's output until step 5 approval.
 
 ### 4 — Review (independent gate before PR)
 
@@ -40,7 +42,36 @@ That one line is the only input. Everything else below is how it gets turned int
 - **Checklist:** `.claude/rules/review-checklist-rule.md` (five areas: AC verification, code quality, security, rules compliance, design alignment).
 - **What it does:** independently reads the spec, the actual code, and the test results. Verifies the secrets-scan hook result from `.claude/hooks/scan-results.log`. Returns `Ship` or `No-Ship` with item-level verdicts.
 - **Invocation:** the orchestrator must invoke `review-agent` explicitly — do not rely on automatic delegation.
-- **Output:** the orchestrator saves the completed report to `docs/reviews/[story-id]-review.md`. A `No-Ship` verdict stops the pipeline; a `Ship` verdict allows the PR to be raised.
+- **Output:** the orchestrator saves the completed report to `docs/reviews/[story-id]-review.md`. A `No-Ship` verdict stops the pipeline immediately — do not proceed to step 5. A `Ship` verdict does NOT automatically commit, push, or raise a PR — it triggers the human approval gate in step 5.
+
+### 5 — Human approval gate (runs only after a Ship verdict)
+
+After the review returns `Ship`, the orchestrator must pause and present the following to the human before touching git:
+
+```
+Implementation summary:   <one-paragraph description of what was built>
+Files changed:            <list every new and modified file>
+Test results:             <pass/fail count and any notable failures>
+Review verdict:           Ship — <date>
+Remaining risks:          <anything the review flagged as a known limitation or accepted deviation>
+```
+
+Then ask exactly:
+
+> **"Review passed. Do you approve committing these changes to the current branch?"**
+
+**If the human explicitly approves:**
+- Commit all working-tree changes (new files, modified files) to the current branch.
+- Do not push to a remote.
+- Do not open a PR.
+- Both push and PR require a separate, explicit human request.
+
+**If the human rejects or does not respond with approval:**
+- Leave all changes in the working tree exactly as they are.
+- Do not commit, push, or open a PR.
+- The human can inspect, adjust, or discard the files themselves.
+
+---
 
 ## A separate entry point — fixing an already-diagnosed bug
 
