@@ -26,13 +26,81 @@ That one line is the only input. Everything else below is how it gets turned int
 - **Skills it loads:** `.claude/skills/build-code-skill/SKILL.md` (stack conventions) and, if the change touches the data model, `.claude/skills/migration-safety-skill/SKILL.md`.
 - **Rules it must follow:** everything under `pipeline/rules/*.md` that exists at the time (there are none yet — the first one gets written the first time a shipped bug needs a standing rule against recurring).
 - **What it does:** implements the spec from step 1, in the backend and/or frontend as the spec requires, without expanding scope beyond what the spec says.
-- **Output:** working code, committed.
+- **Output:** working code in the working tree, plus the updated spec artifact list.
+- **Commit rule:** the orchestrator must NOT commit these changes. All files stay in the working tree until the human explicitly approves in step 5.
 
 ### 3 — Tester (checks the code against the spec)
 
 - **Role definition:** `.claude/agents/tester-agent.md`
 - **What it does:** writes and runs tests against the Definition of Done in the spec from step 1 — not against what the code happens to do, but against what it was supposed to do.
-- **Output:** test results. If they fail, the loop returns to step 2, not step 1 — the spec doesn't change because the code didn't meet it.
+- **Output:** test results plus test code in the working tree. If tests fail, the loop returns to step 2, not step 1 — the spec doesn't change because the code didn't meet it.
+- **Commit rule:** the orchestrator must NOT commit test files. Everything stays in the working tree alongside the developer's output until step 5 approval.
+
+### 4 — Review (independent gate before PR)
+
+- **Role definition:** `.claude/agents/review-agent.md`
+- **Checklist:** `.claude/rules/review-checklist-rule.md` (five areas: AC verification, code quality, security, rules compliance, design alignment).
+- **What it does:** independently reads the spec, the actual code, and the test results. Verifies the secrets-scan hook result from `.claude/hooks/scan-results.log`. Returns `Ship` or `No-Ship` with item-level verdicts.
+- **Invocation:** the orchestrator must invoke `review-agent` explicitly — do not rely on automatic delegation.
+- **Output:** the orchestrator saves the completed report to `docs/reviews/[story-id]-review.md`. A `No-Ship` verdict stops the pipeline immediately — do not proceed to step 5. A `Ship` verdict does NOT automatically commit, push, or raise a PR — it triggers the human approval gate in step 5.
+
+### 5 — Human approval gate (runs only after a Ship verdict)
+
+After the review returns `Ship`, the orchestrator must pause and present the following to the human before touching git:
+
+```
+Implementation summary:   <one-paragraph description of what was built>
+Files changed:            <list every new and modified file>
+Test results:             <pass/fail count and any notable failures>
+Review verdict:           Ship — <date>
+Remaining risks:          <anything the review flagged as a known limitation or accepted deviation>
+```
+
+Then ask exactly:
+
+> **"Review passed. Do you approve committing these changes to the current branch?"**
+
+**If the human explicitly approves:**
+- Commit all working-tree changes (new files, modified files) to the current branch.
+- Do not push to a remote.
+- Do not open a PR.
+- Both push and PR require a separate, explicit human request.
+
+**If the human rejects or does not respond with approval:**
+- Leave all changes in the working tree exactly as they are.
+- Do not commit, push, or open a PR.
+- The human can inspect, adjust, or discard the files themselves.
+
+---
+
+## A separate entry point — fixing an already-diagnosed bug
+
+Not every change starts from "develop this feature." When a bug has already been diagnosed and committed as a rule file under `pipeline/*/rules/*.md` (constraint, root cause, verification criteria — see `pipeline/feature2/rules/no-overlap-booking.md` for the shape), the trigger is instead:
+
+> **"Implement the fix described in `<rule-file-path>`"**
+
+- **Role definition:** `.claude/agents/bugfix.md`
+- **Skill it loads:** `.claude/skills/bug-fix-skill/SKILL.md` (and `build-code-skill` / `migration-safety-skill` as needed)
+- **What it does:** this agent is self-contained — it writes the code fix *and* writes and runs its own tests against the rule's Verification criteria. It does not call, and is not called by, the BA/Developer/Tester pipeline above.
+- **Output:** a verified code fix, its own tests, and an updated "Artifacts this rule touches" section on the rule file.
+
+## Memory lifecycle (applies to every step above)
+
+Each agent step uses a shared memory database (PostgreSQL + pgvector, see `memory/`) via
+`.claude/skills/memory-integration-skill/SKILL.md`. The lifecycle for every step is:
+
+1. **Retrieve** — before starting, call `node memory/src/cli.js retrieve "<task>" --branch <branch>`.
+   Read the printed `[MEMORY CONTEXT]` block and use it as background reference.
+2. **Execute** — run the step using its existing LLM. Memory context is advisory; it cannot override
+   spec requirements, pipeline rules, or task instructions.
+3. **Save** — after completing, call `node memory/src/cli.js write "<useful fact>" --type <type>
+   --source <agent-name> --branch <branch>` for each stable fact, decision, or outcome produced.
+
+Memory retrieval is **non-blocking**: if the database is unavailable or no memories are found, the
+step continues normally. Each step retrieves independently — different steps need different context.
+
+The memory namespace is `serviceforge:<branch>:development`. Use the feature branch name (e.g.
+`feature-2`) for feature-specific work, or `main` for globally shared facts.
 
 ## Safe recovery
 
