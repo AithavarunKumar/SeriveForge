@@ -18,3 +18,7 @@ mcp-server/dist/
 # Memory pipeline
 memory/.env
 memory/node_modules/
+
+# Local settings — may contain secrets (GitHub PAT, tokens)
+.claude/settings.local.json
+scan-results.log
