@@ -7,6 +7,18 @@ frontend/node_modules/
 frontend/dist/
 frontend/.angular/
 
+# MCP server
+mcp-server/node_modules/
+mcp-server/dist/
+
 # OS/editor
 .DS_Store
 *.log
+
+# Memory pipeline
+memory/.env
+memory/node_modules/
+
+# Local settings — may contain secrets (GitHub PAT, tokens)
+.claude/settings.local.json
+scan-results.log

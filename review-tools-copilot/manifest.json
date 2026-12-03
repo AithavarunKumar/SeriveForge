@@ -1,0 +1,19 @@
+{
+  "name": "review-tools",
+  "version": "1.0.0",
+  "description": "PR review workflow for GitHub Copilot — draft PR creation and 5-area checklist review via GitHub MCP.",
+  "author": "ServiceForge Team",
+  "keywords": ["review", "pr", "github", "checklist", "quality-gate"],
+  "copilot": {
+    "customInstructions": "instructions/review-agent.md",
+    "prompts": [
+      { "name": "create-pr", "file": "prompts/create-pr.prompt.md" },
+      { "name": "review-pr", "file": "prompts/review-pr.prompt.md" }
+    ],
+    "mcp": ".mcp.json"
+  },
+  "installation": {
+    "copyTo": ".github/",
+    "note": "Copy prompts/ to .github/prompts/ and instructions/review-agent.md to .github/copilot-instructions.md (or append it)."
+  }
+}
