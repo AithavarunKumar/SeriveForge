@@ -38,13 +38,25 @@ You read the checklist, the spec, the actual code, test results, and (when given
 ```
 Every item: `Pass`, `Fail`, or `Needs Human Decision`. State file+line for every Fail.
 
+## Config (read before any GitHub MCP call)
+
+Read from `.env` at the repository root (see `.env.example`):
+
+| Variable | Purpose |
+|---|---|
+| `GITHUB_OWNER` | GitHub account or organisation that owns the repository |
+| `GITHUB_REPO` | Repository name |
+
+If either variable is missing, stop and report:
+> Configuration error: `<VARIABLE_NAME>` is not set. Add it to `.env` (see `.env.example`).
+
 ## Submitting a GitHub PR review (when asked)
 
 1. Build the review: collect all findings as inline comment objects `{path, line, body}`.
    - `line` must reference a **changed** line (a `+` line in the diff) — not a context line.
 2. Call `mcp__github__create_pull_request_review`:
    ```json
-   { "owner":"AithavarunKumar", "repo":"SeriveForge", "pull_number":<n>,
+   { "owner":"$GITHUB_OWNER", "repo":"$GITHUB_REPO", "pull_number":<n>,
      "event":"COMMENT", "body":"<summary>", "comments":[...] }
    ```
 3. All inline comments are submitted together in one call — no separate comment API calls.

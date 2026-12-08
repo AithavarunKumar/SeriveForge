@@ -1,6 +1,6 @@
 # Test Plan — Feature 2: Parts Reservation
 
-**Branch:** Day7-guardrails-critics-task  
+**Branch:** feature-2-parts-reservation  
 **Spec:** `pipeline/features/feature-2-parts-reservation/requirements.md`  
 **ADR:** `pipeline/features/feature-2-parts-reservation/architecture-adr.md`
 

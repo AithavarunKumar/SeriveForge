@@ -36,6 +36,8 @@ That one line is the only input. Everything else below is how it gets turned int
 - **Output:** test results plus test code in the working tree. If tests fail, the loop returns to step 2, not step 1 — the spec doesn't change because the code didn't meet it.
 - **Commit rule:** the orchestrator must NOT commit test files. Everything stays in the working tree alongside the developer's output until step 5 approval.
 
+**Retry and escalation guardrail (`pipeline/guardrails/retry-guard.js`):** The loop between Developer and Tester (and between Developer and Review) is bounded. Before invoking the Developer agent for any correction, call `checkBeforeDevAgent(state, stage)` — if it returns `{ allowed: false }`, stop immediately, set status to `NEEDS_HUMAN`, and wait for explicit human approval via `approveResume(state)`. After each Tester result, call `recordTesterResult(state, result)`; after each Review result, call `recordReviewResult(state, result)`. The returned `action` determines the next step: `'proceed'` continues the pipeline, `'retry'` sends the structured `feedback` back to the Developer agent and loops, `'escalate'` stops and waits for human approval. The guardrail enforces three independent limits: (1) maximum 3 Developer attempts per stage — Tester and Review counters are independent and reset only when starting a new task; (2) consecutive identical failures — if the same normalized failure signature appears twice in a row the Developer agent is not making progress and human intervention is required; (3) token/cost/call budgets from `pipeline/token-tracker.js` — any tripped budget blocks the next invocation immediately. When any limit trips, the guardrail sets `status: 'NEEDS_HUMAN'`, records the reason and full attempt history in the audit log, and does not automatically restart, commit, or push.
+
 ### 4 — Review (independent gate before PR)
 
 - **Role definition:** `.claude/agents/review-agent.md`
@@ -81,8 +83,20 @@ Not every change starts from "develop this feature." When a bug has already been
 
 - **Role definition:** `.claude/agents/bugfix.md`
 - **Skill it loads:** `.claude/skills/bug-fix-skill/SKILL.md` (and `build-code-skill` / `migration-safety-skill` as needed)
-- **What it does:** this agent is self-contained — it writes the code fix *and* writes and runs its own tests against the rule's Verification criteria. It does not call, and is not called by, the BA/Developer/Tester pipeline above.
+- **What it does:** this agent is self-contained — it writes the code fix *and* writes and runs its own tests against the rule's Verification criteria, and runs the critic loop (max 3 retries) internally. It does not call, and is not called by, the BA/Developer/Tester pipeline above.
 - **Output:** a verified code fix, its own tests, and an updated "Artifacts this rule touches" section on the rule file.
+
+**Orchestrator function:** `runBugFix(taskId, ruleFilePath, agentRunners, tracker?)` in `pipeline/orchestrator.js`. The flow is simpler than `runPipeline` because the bugfix agent owns its own retry loop:
+
+```
+Budget check → bugfix agent (self-contained) → passed? → AWAITING_HUMAN (ship gate)
+                                               → failed? → NEEDS_HUMAN (escalate)
+```
+
+The same guardrails apply:
+- Budget is checked via `pipeline/token-tracker.js` **before** the bugfix agent runs. If the budget is tripped, the pipeline stops immediately without calling the agent.
+- If the bugfix agent returns `passed: false` (critic rejected after 3 internal retries), status is set to `NEEDS_HUMAN` and execution pauses until `approveResume(state)` is called.
+- After a successful fix, the same human approval gate from step 5 applies — `approveShip(state)` must be called before anything is committed. Changes are never auto-committed.
 
 ## Memory lifecycle (applies to every step above)
 

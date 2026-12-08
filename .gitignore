@@ -15,6 +15,9 @@ mcp-server/dist/
 .DS_Store
 *.log
 
+# Environment — may contain secrets (GitHub PAT, tokens)
+/.env
+
 # Memory pipeline
 memory/.env
 memory/node_modules/
