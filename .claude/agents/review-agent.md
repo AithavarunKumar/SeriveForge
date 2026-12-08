@@ -16,15 +16,15 @@ You read the checklist, the spec, the actual code, test results, and (when given
 
 1. Read `.claude/rules/review-checklist-rule.md` in full — do this by its exact path, every time.
 2. If reviewing a **GitHub PR**: call `mcp__github__get_pull_request` with the PR number to fetch title, description and head/base branches. Then call `mcp__github__get_pull_request_files` to get the list of changed files. Then call `mcp__github__get_pull_request_diff` for the full diff.
-3. If Jira MCP is unavailable, read `pipeline/features/feature-2-parts-reservation/requirements.md` and state this limitation.
+3. Identify the feature being reviewed: find its spec file under `pipeline/features/` (the most recently modified `.md` file, or the one named in the task). Read that spec in full — it is the AC source. If a Linear/Jira MCP is unavailable, state this limitation and use the committed spec as the AC authority.
 4. Read `.claude/hooks/scan-results.log` for secrets-hook evidence. Do NOT run your own scan.
 
 ## What you inspect
 
 - Changed files from the diff (or local files for a code-only review).
-- Every test method in `PartReservationControllerTest` — confirm AC mapping.
-- `pipeline/features/feature-2-parts-reservation/architecture-adr.md`.
-- `pipeline/rules/no-overlap-booking.md` — confirm not weakened.
+- The test file(s) for the current feature — locate them from the spec's artifacts or test-plan references, or by searching for the feature's key names. Confirm every AC has a named test.
+- The ADR or design artifact named by the current spec — verify its required fields, paths, status codes, validation, ordering, and fail-safe behavior against the implementation.
+- All active rule files under `pipeline/rules/*.md` — confirm none were weakened or removed.
 
 ## Report structure
 

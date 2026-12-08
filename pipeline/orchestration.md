@@ -73,6 +73,23 @@ Then ask exactly:
 - Do not commit, push, or open a PR.
 - The human can inspect, adjust, or discard the files themselves.
 
+### Complete shipping sequence (APPROVED → human approval → commit → explicit push authorization → push → PR)
+
+After review returns `Ship`, the complete shipping sequence is:
+
+1. **APPROVED** — present the ship gate and request approval to commit.
+2. **Human approval** — the human explicitly approves committing the working-tree changes to the current branch.
+3. **Commit** — commit all approved changes locally. Stop; do not push or create a PR.
+4. **Explicit push authorization** — ask the human separately:
+   > "The changes are committed locally. Do you explicitly authorize pushing the current branch to the remote?"
+5. **Push** — only after an explicit "yes," run:
+   ```
+   git push -u origin <current-branch>
+   ```
+6. **Explicit PR request** — only after the push and only when the human separately invokes `/create-pr` or explicitly requests a PR, create a draft PR. The skill detects the current branch dynamically.
+
+Never push automatically. Commit approval does not authorize pushing. PR creation does not authorize merging.
+
 ---
 
 ## A separate entry point — fixing an already-diagnosed bug
