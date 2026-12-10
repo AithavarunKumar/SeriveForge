@@ -1,0 +1,21 @@
+.badge-active {
+  color: green;
+  font-weight: bold;
+}
+
+.badge-released {
+  color: grey;
+}
+
+.error {
+  color: red;
+}
+
+.success {
+  color: green;
+}
+
+.table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+}

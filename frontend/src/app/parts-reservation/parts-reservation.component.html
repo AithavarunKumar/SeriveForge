@@ -1,0 +1,108 @@
+<div class="card">
+  <h2>Parts Reservation</h2>
+
+  <div aria-live="polite">
+    <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+    <p class="success" *ngIf="successMessage">{{ successMessage }}</p>
+  </div>
+
+  <label for="jobSelect">Select Job</label>
+  <select id="jobSelect" [(ngModel)]="selectedJobId" (change)="onJobSelected()" name="jobSelect">
+    <option [ngValue]="null" disabled>-- Select a job --</option>
+    <option *ngFor="let job of jobs" [ngValue]="job.id">
+      Job #{{ job.id }} &mdash; {{ job.customerName }}
+    </option>
+  </select>
+
+  <div *ngIf="selectedJobId !== null">
+    <h3>Available Parts</h3>
+    <div class="table-wrapper">
+      <table *ngIf="parts.length > 0">
+        <thead>
+          <tr>
+            <th>Part ID</th>
+            <th>Name</th>
+            <th>Stock</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let part of parts">
+            <td>{{ part.partId }}</td>
+            <td>{{ part.name }}</td>
+            <td>{{ part.stockQuantity }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p *ngIf="parts.length === 0">No parts available.</p>
+    </div>
+
+    <h3>Create Reservation</h3>
+
+    <label for="partSelect">Select Part</label>
+    <select id="partSelect" [(ngModel)]="selectedPartId" (change)="onFormEdit()" name="partSelect">
+      <option [ngValue]="null" disabled>-- Select a part --</option>
+      <option *ngFor="let part of parts" [ngValue]="part.partId">
+        {{ part.name }} ({{ part.partId }})
+      </option>
+    </select>
+
+    <label for="quantityInput">Quantity</label>
+    <input
+      id="quantityInput"
+      type="number"
+      min="1"
+      [(ngModel)]="quantity"
+      (input)="onFormEdit()"
+      name="quantity"
+    />
+    <span class="error" *ngIf="quantity !== null && quantity < 1">
+      Quantity must be at least 1.
+    </span>
+
+    <button
+      type="button"
+      (click)="submitReservation()"
+      [disabled]="isLoading || !selectedJobId || !selectedPartId || (quantity ?? 0) < 1">
+      Reserve Part
+    </button>
+
+    <h3>Existing Reservations</h3>
+    <div class="table-wrapper">
+      <table *ngIf="reservations.length > 0">
+        <thead>
+          <tr>
+            <th>Reservation ID</th>
+            <th>Job ID</th>
+            <th>Part ID</th>
+            <th>Quantity</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of reservations">
+            <td>{{ r.reservationId }}</td>
+            <td>{{ r.jobId }}</td>
+            <td>{{ r.partId }}</td>
+            <td>{{ r.quantity }}</td>
+            <td>
+              <span [class]="isActive(r) ? 'badge-active' : 'badge-released'">
+                {{ r.status }}
+              </span>
+            </td>
+            <td>
+              <button
+                *ngIf="isActive(r)"
+                type="button"
+                (click)="releaseReservation(r.reservationId)"
+                [disabled]="isLoading">
+                Release
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p *ngIf="reservations.length === 0">No reservations for this job.</p>
+    </div>
+  </div>
+</div>

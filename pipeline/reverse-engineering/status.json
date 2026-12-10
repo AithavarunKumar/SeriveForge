@@ -1,0 +1,66 @@
+{
+  "task": "module-e-session-e1",
+  "updatedAt": "2026-12-10",
+  "resumedFrom": null,
+  "phases": {
+    "scan": {
+      "status": "COMPLETE",
+      "evidence": "pipeline/reverse-engineering/artifacts/source-inventory.md"
+    },
+    "analyse": {
+      "status": "COMPLETE",
+      "evidence": "pipeline/reverse-engineering/artifacts/code-analysis.md"
+    },
+    "specify": {
+      "status": "COMPLETE",
+      "evidence": "pipeline/reverse-engineering/artifacts/functional-requirements.md"
+    },
+    "document": {
+      "status": "COMPLETE",
+      "evidence": "pipeline/reverse-engineering/artifacts/as-is-architecture.md"
+    }
+  },
+  "gates": {
+    "architectureCorpus": {
+      "status": "APPROVED",
+      "approver": "human",
+      "approvedAt": "2026-12-10"
+    },
+    "scopeBaseline": {
+      "status": "APPROVED",
+      "approver": "human",
+      "approvedAt": "2026-12-10"
+    }
+  },
+  "baseline": {
+    "status": "LOCKED",
+    "immutable": true,
+    "snapshotDate": "2026-12-10",
+    "sha256": "2838B9B564E7455BA72C6423B84A6C6B30ED5426024900C345CB6879671104CD",
+    "evidence": "pipeline/reverse-engineering/artifacts/regression-baseline.md"
+  },
+  "validation": {
+    "date": "2026-12-10",
+    "artifactChecks": "12/12",
+    "sourceReopening": "10/10",
+    "status": "PASS",
+    "qualityGate": "PENDING_HUMAN_APPROVAL"
+  },
+  "e2TargetArchitecture": {
+    "status": "APPROVED",
+    "score": "93/100",
+    "evidence": "modernization/e2/architecture-design-review.md",
+    "approver": "human",
+    "approvedAt": "2026-12-10"
+  },
+  "e2Planning": {
+    "status": "COMPLETE_DOCUMENTATION_ONLY",
+    "modules": 7,
+    "epics": 5,
+    "tasks": 10,
+    "stories": 9,
+    "llds": 7,
+    "scenarios": 9,
+    "mechanicalChecks": "PASS"
+  }
+}
