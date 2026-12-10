@@ -331,3 +331,82 @@ export async function runBugFix(taskId, ruleFilePath, agentRunners, tracker = nu
     auditLog: getAuditLog(state),
   };
 }
+
+// ── Reverse Engineering entry point (Session E1) ─────────────────────────────
+
+/**
+ * Dispatches Scan, Analyse, Specify, and Document using injected task agents.
+ * The function owns sequencing, status, gates and resume behavior only.
+ * It does not perform analysis or approve agent deliverables.
+ *
+ * @param {string} repoRoot
+ * @param {object} agentRunners { scan, analyse, specify, document, test }
+ * @returns Promise<{ status, firstIncomplete, state }>
+ */
+export async function runReverseEngineering(repoRoot, agentRunners) {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const statusPath = path.join(repoRoot, 'pipeline', 'reverse-engineering', 'status.json');
+  let status = {
+    task: 'module-e-session-e1',
+    resumedFrom: 'scan',
+    phases: {
+      scan: { status: 'PENDING' }, analyse: { status: 'PENDING' },
+      specify: { status: 'PENDING' }, document: { status: 'PENDING' },
+    },
+    gates: {
+      architectureCorpus: { status: 'PENDING_HUMAN_APPROVAL' },
+      scopeBaseline: { status: 'PENDING_HUMAN_APPROVAL' },
+    },
+  };
+  if (fs.existsSync(statusPath)) status = JSON.parse(fs.readFileSync(statusPath, 'utf8'));
+
+  const save = () => fs.writeFileSync(statusPath, JSON.stringify(status, null, 2) + '\n', 'utf8');
+  const steps = [
+    ['scan', 'scan'], ['analyse', 'analyse'], ['specify', 'specify'], ['document', 'document'],
+  ];
+
+  for (const [phase, runnerName] of steps) {
+    if (status.phases[phase]?.status === 'COMPLETE') continue;
+    status.resumedFrom = phase;
+    status.phases[phase] = { status: 'IN_PROGRESS' };
+    save();
+
+    const result = await agentRunners[runnerName]({
+      repoRoot,
+      artifacts: path.join(repoRoot, 'pipeline', 'reverse-engineering', 'artifacts'),
+    });
+    if (!result?.passed) {
+      status.phases[phase] = { status: 'NEEDS_HUMAN', reason: result?.reason ?? 'Phase validation failed' };
+      save();
+      return { status: 'NEEDS_HUMAN', firstIncomplete: phase, state: status };
+    }
+    status.phases[phase] = { status: 'COMPLETE', evidence: result.evidence ?? null };
+    save();
+
+    if (phase === 'specify') {
+      if (status.gates.scopeBaseline.status !== 'APPROVED') {
+        save();
+        return { status: 'AWAITING_HUMAN', firstIncomplete: 'scopeBaseline', state: status };
+      }
+    }
+    if (phase === 'document') {
+      if (status.gates.architectureCorpus.status !== 'APPROVED') {
+        save();
+        return { status: 'AWAITING_HUMAN', firstIncomplete: 'architectureCorpus', state: status };
+      }
+    }
+  }
+
+  status.resumedFrom = null;
+  save();
+  return { status: 'COMPLETE', firstIncomplete: null, state: status };
+}
+
+export function approveReverseEngineeringGate(status, gateName, approver) {
+  if (!status?.gates?.[gateName]) return { approved: false, reason: 'Unknown gate' };
+  status.gates[gateName] = {
+    status: 'APPROVED', approver: String(approver), approvedAt: new Date().toISOString(),
+  };
+  return { approved: true };
+}

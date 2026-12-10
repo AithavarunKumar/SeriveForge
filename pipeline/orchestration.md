@@ -147,3 +147,30 @@ A human should look at the output of step 1 (the spec) before step 2 starts — 
 - **GitHub Copilot:** use the matching prompt files in `.github/prompts/` (`ba-agent.prompt.md`, `developer-agent.prompt.md`, `tester-agent.prompt.md`) as slash commands, in the order above, or paste this document into a Copilot Chat session as context.
 - **Codex / any `AGENTS.md`-reading CLI agent:** `AGENTS.md` already points here. Give the same "develop this feature" instruction; the agent should read the three role files under `.claude/agents/` as plain markdown (the YAML header is harmless to ignore) and follow the same three steps.
 - **Anyone without an agent tool:** the three role files are readable specs. Do the three steps yourself, in order.
+
+# Reverse Engineering entry point — Session E1
+
+A complete legacy reverse-engineering run is separate from feature development and bug fixing. It uses `pipeline/reverse-engineering/reverse-engineering.js` as the deterministic Step 0 and the task-focused agents under `.claude/agents/`:
+
+1. `code-inventory-agent` — Scan
+2. `code-analysis-agent` — Analyse
+3. `extraction-agent` — Specify
+4. `synthesis-agent` — Document architecture corpus
+5. `test-agent` — Document and lock the regression baseline
+
+## Sequencing and gates
+
+- Every phase writes machine-readable status to `pipeline/reverse-engineering/status.json`.
+- Resume from the first phase whose status is not `COMPLETE`.
+- Phase 3 must stop for human approval of the scope baseline.
+- Phase 4 must stop for human approval of the architecture corpus.
+- Agents do not approve their own artifacts; validators reopen source evidence independently.
+- The test agent may create and run a snapshot, but may never weaken tests or modify frozen legacy source/test code.
+
+## Required artifacts
+
+All generated artifacts live under `pipeline/reverse-engineering/artifacts/`:
+
+`source-inventory.md`, `technology-context.md`, `dependency-map.md`, `cve-sast-secrets-report.md`, `nfr-baseline.md`, `compliance-map.md`, `code-graph.md`, `code-analysis.md`, `claim-verification.md`, `functional-requirements.md`, `as-is-architecture.md`, and `regression-baseline.md`.
+
+Quality gates follow the PPT: source accuracy 35%, format 25%, completeness 25%, diagram quality 15% or N/A. Overall threshold is 95/100 and no dimension may be below 90. Early review is capped at 10 iterations; later review at 6. Stagnation or degradation for three rounds escalates to the human.

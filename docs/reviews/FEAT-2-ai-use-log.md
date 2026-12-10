@@ -89,3 +89,36 @@
 | `review-tools-copilot/README.md` | Created |
 | `PLUGIN_INVENTORY.md` | Created |
 | `docs/reviews/FEAT-2-ai-use-log.md` | Updated |
+
+---
+
+## Module E – Session E1 Reverse Engineering Kata (2026-12-10)
+
+| Step | AI contribution | Human oversight |
+|---|---|---|
+| Scan | Ran deterministic census/manifest/PII/worktree inventory and wrote evidence artifacts | Human approval still pending for scope and architecture gates |
+| Analyse | Recovered in-memory entities, bounded contexts, conditional rules, glossary, reachability false positives, and a ten-claim matrix | Independent source reopening required |
+| Specify | Declared PARTIAL scope and cataloged implemented scheduling/reservation capabilities once each | Scope baseline pending human approval |
+| Document | Produced nine-section as-is architecture and NFR/compliance baselines | Architecture corpus pending human approval |
+| Test | Executed Maven, Angular build/test, and pipeline Node tests; recorded the immutable baseline | No legacy test weakened or source modified |
+| Agents | Added five task-focused reverse-engineering agent definitions and one workflow skill | No agent self-approval |
+| Orchestration | Extended existing orchestrator with resumable status and two explicit human gates | Commit/ship approval not performed |
+
+**Tools and artifacts:** `pipeline/reverse-engineering/reverse-engineering.js`, `pipeline/reverse-engineering/status.json`, `.claude/agents/code-inventory-agent.md`, `.claude/agents/code-analysis-agent.md`, `.claude/agents/extraction-agent.md`, `.claude/agents/synthesis-agent.md`, `.claude/agents/test-agent.md`, `.claude/skills/reverse-engineering-workflow/SKILL.md`.
+
+**Validation snapshot:** Maven 20/20 pass; Angular 23/23 success; Angular build success; pipeline Node 6/6 pass in captured run. Trivy, Semgrep, gitleaks, and OWASP dependency-check unavailable. npm audit blocked by missing lockfile; no CVE result claimed.
+
+---
+
+## Session E2 – Target Architecture and Modernization Planning (2026-12-10)
+
+| Step | AI contribution | Human oversight |
+|---|---|---|
+| Kata 1 prerequisites | Verified E1 scope and architecture gates, locked baseline hash 2838B9... and no application modifications | Explicitly approved E1 scope and architecture corpus |
+| Target architecture | Produced nine-section target, M1–M7 modules, C4 L1–L3, ADR log and per-component NEEDS-EVIDENCE budgets | Explicitly approved target architecture and 93/100 validation |
+| Architecture validation | Independently challenged process-local state and missing auth; 93/100 with zero hard failures | Human approval gate retained |
+| Kata 2 planning | Created routing, EPIC/sprint plan, 10-task backlog, risk register and illustrative token forecast | No implementation authorization; planning only |
+| Stories/tests | Created 9 stories, 7 routed-module LLDs and 9 capability scenarios; reused AC-1–AC-7 verbatim | Missing NFR/PII/CI evidence remains NEEDS-EVIDENCE |
+| Agents | Created architecture-agent, architecture-validator, modernization-planner-agent and feature-test-agent | No agent approved its own deliverables |
+
+**Unresolved assumptions:** authentication/authorization, PII classification, numeric NFR/SLOs, persistence migration, CI/CD deployment and external integrations remain NEEDS-EVIDENCE.
