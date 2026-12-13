@@ -68,7 +68,9 @@
 
     <h3>Existing Reservations</h3>
     <div class="table-wrapper">
-      <table *ngIf="reservations.length > 0">
+      <p class="loading" *ngIf="isLoadingReservations">Loading reservations…</p>
+      <p class="error" *ngIf="reservationErrorMessage">{{ reservationErrorMessage }}</p>
+      <table *ngIf="!isLoadingReservations && !reservationErrorMessage && reservations.length > 0">
         <thead>
           <tr>
             <th>Reservation ID</th>
@@ -102,7 +104,7 @@
           </tr>
         </tbody>
       </table>
-      <p *ngIf="reservations.length === 0">No reservations for this job.</p>
+      <p *ngIf="!isLoadingReservations && !reservationErrorMessage && reservations.length === 0">No reservations for this job.</p>
     </div>
   </div>
 </div>

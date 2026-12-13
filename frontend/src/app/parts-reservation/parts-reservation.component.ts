@@ -22,6 +22,8 @@ export class PartsReservationComponent implements OnInit, OnDestroy {
   quantity: number | null = null;
 
   reservations: PartReservation[] = [];
+  isLoadingReservations = false;
+  reservationErrorMessage = '';
 
   isLoading = false;
   errorMessage = '';
@@ -59,6 +61,7 @@ export class PartsReservationComponent implements OnInit, OnDestroy {
   onJobSelected(): void {
     this.errorMessage = '';
     this.successMessage = '';
+    this.reservationErrorMessage = '';
     this.selectedPartId = null;
     this.quantity = null;
     this.currentRequestId = '';
@@ -88,16 +91,26 @@ export class PartsReservationComponent implements OnInit, OnDestroy {
     if (this.selectedJobId === null) {
       return;
     }
-    this.isLoading = true;
-    this.reservationService.getReservationsForJob(this.selectedJobId)
+
+    const jobId = this.selectedJobId;
+    this.isLoadingReservations = true;
+    this.reservationErrorMessage = '';
+    this.reservationService.getReservationsForJob(jobId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (reservations) => {
-          this.reservations = reservations;
-          this.isLoading = false;
+          if (this.selectedJobId !== jobId) {
+            return;
+          }
+          this.reservations = reservations.filter((reservation) => reservation.jobId === jobId);
+          this.isLoadingReservations = false;
         },
-        error: () => {
-          this.isLoading = false;
+        error: (err) => {
+          if (this.selectedJobId !== jobId) {
+            return;
+          }
+          this.reservationErrorMessage = err?.error?.message ?? 'An unexpected error occurred — please try again.';
+          this.isLoadingReservations = false;
         }
       });
   }
@@ -133,6 +146,16 @@ export class PartsReservationComponent implements OnInit, OnDestroy {
           this.selectedPartId = null;
           this.quantity = null;
           this.isLoading = false;
+
+          if (reservation.jobId === this.selectedJobId) {
+            const index = this.reservations.findIndex((item) => item.reservationId === reservation.reservationId);
+            if (index >= 0) {
+              this.reservations[index] = reservation;
+            } else {
+              this.reservations = [reservation, ...this.reservations];
+            }
+          }
+
           this.loadParts();
           this.loadReservations();
         },

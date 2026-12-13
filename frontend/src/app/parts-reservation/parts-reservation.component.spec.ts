@@ -539,4 +539,53 @@ describe('PartsReservationComponent', () => {
     const qtyLabel = ne.querySelector<HTMLLabelElement>('label[for="quantityInput"]');
     expect(qtyLabel).toBeTruthy('Quantity input must have a <label for="quantityInput">');
   }));
+
+  it('VAR-7 — filters retrieved reservations to the selected job', fakeAsync(() => {
+    const otherJob: PartReservation = {
+      ...MOCK_RESERVATION_ACTIVE,
+      reservationId: 77,
+      jobId: 2,
+    };
+    svc.getParts.and.returnValue(of(MOCK_PARTS));
+    svc.getReservationsForJob.and.returnValue(of([MOCK_RESERVATION_ACTIVE, otherJob]));
+
+    component.selectedJobId = 1;
+    component.onJobSelected();
+    tick();
+
+    expect(component.reservations).toEqual([MOCK_RESERVATION_ACTIVE]);
+  }));
+
+  it('VAR-7 — retrieval failure is not shown as an empty list', fakeAsync(() => {
+    svc.getParts.and.returnValue(of(MOCK_PARTS));
+    svc.getReservationsForJob.and.returnValue(
+      throwError(() => ({ status: 500, error: { message: 'Reservation retrieval failed' } }))
+    );
+
+    component.selectedJobId = 1;
+    component.onJobSelected();
+    tick();
+    fixture.detectChanges();
+
+    expect(component.reservations).toEqual([]);
+    expect(component.reservationErrorMessage).toBe('Reservation retrieval failed');
+    expect(fixture.nativeElement.textContent).not.toContain('No reservations for this job');
+  }));
+
+  it('VAR-7 — loading feedback is shown while reservations are retrieved', fakeAsync(() => {
+    const subject = new Subject<PartReservation[]>();
+    svc.getParts.and.returnValue(of(MOCK_PARTS));
+    svc.getReservationsForJob.and.returnValue(subject.asObservable());
+
+    component.selectedJobId = 1;
+    component.onJobSelected();
+    fixture.detectChanges();
+
+    expect(component.isLoadingReservations).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Loading reservations');
+
+    subject.next([]);
+    subject.complete();
+    tick();
+  }));
 });
