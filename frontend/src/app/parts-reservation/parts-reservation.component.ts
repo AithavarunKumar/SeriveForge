@@ -109,10 +109,22 @@ export class PartsReservationComponent implements OnInit, OnDestroy {
           if (this.selectedJobId !== jobId) {
             return;
           }
-          this.reservationErrorMessage = err?.error?.message ?? 'An unexpected error occurred — please try again.';
+          this.reservationErrorMessage = this.getReservationListErrorMessage(err);
           this.isLoadingReservations = false;
         }
       });
+  }
+
+  getReservationListErrorMessage(err: any): string {
+    if (err?.status === 0 || (typeof err?.status === 'number' && err.status >= 500)) {
+      return 'An unexpected error occurred — please try again.';
+    }
+
+    if (err?.status === 404) {
+      return 'Job or part not found — please refresh and try again.';
+    }
+
+    return err?.error?.message ?? 'An unexpected error occurred — please try again.';
   }
 
   onFormEdit(): void {
@@ -122,7 +134,7 @@ export class PartsReservationComponent implements OnInit, OnDestroy {
   }
 
   submitReservation(): void {
-    if (this.selectedJobId === null || !this.selectedPartId || this.quantity === null || this.quantity < 1) {
+    if (this.selectedJobId === null || !this.selectedPartId || this.quantity === null || !this.isQuantityValid()) {
       return;
     }
 
@@ -160,14 +172,28 @@ export class PartsReservationComponent implements OnInit, OnDestroy {
           this.loadReservations();
         },
         error: (err) => {
-          if (err?.status === 404) {
-            this.errorMessage = 'Job or part not found — please refresh and try again.';
-          } else {
-            this.errorMessage = err?.error?.message ?? 'An unexpected error occurred — please try again.';
-          }
+          this.errorMessage = this.getCreateErrorMessage(err);
           this.isLoading = false;
         }
       });
+  }
+
+  isQuantityValid(): boolean {
+    return this.quantity !== null
+      && Number.isInteger(this.quantity)
+      && this.quantity >= 1;
+  }
+
+  getCreateErrorMessage(err: any): string {
+    if (err?.status === 404) {
+      return 'Job or part not found — please refresh and try again.';
+    }
+
+    if (err?.status === 400 || err?.status === 409) {
+      return err?.error?.message ?? 'An unexpected error occurred — please try again.';
+    }
+
+    return 'An unexpected error occurred — please try again.';
   }
 
   releaseReservation(reservationId: number): void {
@@ -188,10 +214,22 @@ export class PartsReservationComponent implements OnInit, OnDestroy {
           this.loadReservations();
         },
         error: (err) => {
-          this.errorMessage = err?.error?.message ?? 'An unexpected error occurred — please try again.';
+          this.errorMessage = this.getReleaseErrorMessage(err);
           this.isLoading = false;
         }
       });
+  }
+
+  getReleaseErrorMessage(err: any): string {
+    if (err?.status === 404) {
+      return 'Job or part not found — please refresh and try again.';
+    }
+
+    if (err?.status === 409) {
+      return err?.error?.message ?? 'An unexpected error occurred — please try again.';
+    }
+
+    return 'An unexpected error occurred — please try again.';
   }
 
   isActive(r: PartReservation): boolean {

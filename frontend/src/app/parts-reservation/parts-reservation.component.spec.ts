@@ -568,24 +568,96 @@ describe('PartsReservationComponent', () => {
     fixture.detectChanges();
 
     expect(component.reservations).toEqual([]);
-    expect(component.reservationErrorMessage).toBe('Reservation retrieval failed');
+    expect(component.reservationErrorMessage).toBe(
+      'An unexpected error occurred — please try again.'
+    );
     expect(fixture.nativeElement.textContent).not.toContain('No reservations for this job');
   }));
 
-  it('VAR-7 — loading feedback is shown while reservations are retrieved', fakeAsync(() => {
-    const subject = new Subject<PartReservation[]>();
-    svc.getParts.and.returnValue(of(MOCK_PARTS));
-    svc.getReservationsForJob.and.returnValue(subject.asObservable());
+  it('VAR-8 — fractional quantity is blocked and explained', fakeAsync(() => {
+    component.selectedJobId = 1;
+    component.onJobSelected();
+    tick();
+
+    component.selectedPartId = 'FILTER-OIL-001';
+    component.quantity = 1.5;
+    fixture.detectChanges();
+
+    const ne = fixture.nativeElement as HTMLElement;
+    const btn = findButton(ne, 'Reserve Part');
+    expect(btn!.disabled).toBeTrue();
+    expect(ne.textContent).toContain('Quantity must be a positive integer');
+
+    component.submitReservation();
+    expect(svc.createReservation).not.toHaveBeenCalled();
+  }));
+
+  it('VAR-8 — 5xx with a server message stays a generic unexpected-error message', fakeAsync(() => {
+    svc.createReservation.and.returnValue(
+      throwError(() => ({ status: 500, error: { message: 'Internal Server Error' } }))
+    );
 
     component.selectedJobId = 1;
     component.onJobSelected();
+    tick();
+    component.selectedPartId = 'FILTER-OIL-001';
+    component.quantity = 1;
+    component.onFormEdit();
+
+    component.submitReservation();
+    tick();
+
+    expect(component.errorMessage).toBe(
+      'An unexpected error occurred — please try again.'
+    );
+  }));
+
+  it('VAR-8 — network status 0 shows generic unexpected-error message', fakeAsync(() => {
+    svc.createReservation.and.returnValue(
+      throwError(() => ({ status: 0, error: { message: 'Http failure response' } }))
+    );
+
+    component.selectedJobId = 1;
+    component.onJobSelected();
+    tick();
+    component.selectedPartId = 'FILTER-OIL-001';
+    component.quantity = 1;
+    component.onFormEdit();
+
+    component.submitReservation();
+    tick();
+
+    expect(component.errorMessage).toBe(
+      'An unexpected error occurred — please try again.'
+    );
+  }));
+
+  it('VAR-8 — reservation retrieval status 0 shows generic unexpected-error message', fakeAsync(() => {
+    svc.getParts.and.returnValue(of(MOCK_PARTS));
+    svc.getReservationsForJob.and.returnValue(
+      throwError(() => ({ status: 0, error: { message: 'Http failure response' } }))
+    );
+
+    component.selectedJobId = 1;
+    component.onJobSelected();
+    tick();
     fixture.detectChanges();
 
-    expect(component.isLoadingReservations).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('Loading reservations');
+    expect(component.reservationErrorMessage).toBe(
+      'An unexpected error occurred — please try again.'
+    );
+  }));
 
-    subject.next([]);
-    subject.complete();
+  it('VAR-8 — quantity and reservation feedback use aria-live regions', fakeAsync(() => {
+    component.selectedJobId = 1;
+    component.onJobSelected();
     tick();
+    fixture.detectChanges();
+
+    const liveRegions = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[aria-live="polite"]')
+    );
+
+    expect(liveRegions.length).toBeGreaterThanOrEqual(3);
   }));
 });

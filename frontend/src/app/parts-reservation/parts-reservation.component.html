@@ -55,21 +55,25 @@
       (input)="onFormEdit()"
       name="quantity"
     />
-    <span class="error" *ngIf="quantity !== null && quantity < 1">
-      Quantity must be at least 1.
-    </span>
+    <div aria-live="polite">
+      <span class="error" *ngIf="quantity !== null && !isQuantityValid()">
+        Quantity must be a positive integer (at least 1).
+      </span>
+    </div>
 
     <button
       type="button"
       (click)="submitReservation()"
-      [disabled]="isLoading || !selectedJobId || !selectedPartId || (quantity ?? 0) < 1">
+      [disabled]="isLoading || !selectedJobId || !selectedPartId || !isQuantityValid()">
       Reserve Part
     </button>
 
     <h3>Existing Reservations</h3>
     <div class="table-wrapper">
-      <p class="loading" *ngIf="isLoadingReservations">Loading reservations…</p>
-      <p class="error" *ngIf="reservationErrorMessage">{{ reservationErrorMessage }}</p>
+      <div aria-live="polite">
+        <p class="loading" *ngIf="isLoadingReservations">Loading reservations…</p>
+        <p class="error" *ngIf="reservationErrorMessage">{{ reservationErrorMessage }}</p>
+      </div>
       <table *ngIf="!isLoadingReservations && !reservationErrorMessage && reservations.length > 0">
         <thead>
           <tr>
