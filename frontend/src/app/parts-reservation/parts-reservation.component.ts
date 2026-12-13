@@ -1,0 +1,177 @@
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+import { Job } from '../models/job.model';
+import { Part } from '../models/part.model';
+import { PartReservation } from '../models/reservation.model';
+import { ReservationService, CreateReservationRequest } from '../services/reservation.service';
+
+@Component({
+  selector: 'app-parts-reservation',
+  templateUrl: './parts-reservation.component.html',
+  styleUrls: ['./parts-reservation.component.css']
+})
+export class PartsReservationComponent implements OnInit, OnDestroy {
+
+  jobs: Job[] = [];
+  selectedJobId: number | null = null;
+
+  parts: Part[] = [];
+  selectedPartId: string | null = null;
+
+  quantity: number | null = null;
+
+  reservations: PartReservation[] = [];
+
+  isLoading = false;
+  errorMessage = '';
+  successMessage = '';
+
+  private currentRequestId = '';
+  private readonly destroy$ = new Subject<void>();
+
+  constructor(private reservationService: ReservationService) {}
+
+  ngOnInit(): void {
+    this.loadJobs();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  loadJobs(): void {
+    this.isLoading = true;
+    this.reservationService.getJobs()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (jobs) => {
+          this.jobs = jobs;
+          this.isLoading = false;
+        },
+        error: () => {
+          this.isLoading = false;
+        }
+      });
+  }
+
+  onJobSelected(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.selectedPartId = null;
+    this.quantity = null;
+    this.currentRequestId = '';
+    this.reservations = [];
+    if (this.selectedJobId !== null) {
+      this.loadParts();
+      this.loadReservations();
+    }
+  }
+
+  loadParts(): void {
+    this.isLoading = true;
+    this.reservationService.getParts()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (parts) => {
+          this.parts = parts;
+          this.isLoading = false;
+        },
+        error: () => {
+          this.isLoading = false;
+        }
+      });
+  }
+
+  loadReservations(): void {
+    if (this.selectedJobId === null) {
+      return;
+    }
+    this.isLoading = true;
+    this.reservationService.getReservationsForJob(this.selectedJobId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (reservations) => {
+          this.reservations = reservations;
+          this.isLoading = false;
+        },
+        error: () => {
+          this.isLoading = false;
+        }
+      });
+  }
+
+  onFormEdit(): void {
+    if (!this.currentRequestId) {
+      this.currentRequestId = crypto.randomUUID();
+    }
+  }
+
+  submitReservation(): void {
+    if (this.selectedJobId === null || !this.selectedPartId || this.quantity === null || this.quantity < 1) {
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    const req: CreateReservationRequest = {
+      jobId: this.selectedJobId,
+      partId: this.selectedPartId,
+      quantity: this.quantity,
+      requestId: this.currentRequestId
+    };
+
+    this.reservationService.createReservation(req)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (reservation) => {
+          this.successMessage = `Reservation #${reservation.reservationId} created with status ${reservation.status}.`;
+          this.currentRequestId = '';
+          this.selectedPartId = null;
+          this.quantity = null;
+          this.isLoading = false;
+          this.loadParts();
+          this.loadReservations();
+        },
+        error: (err) => {
+          if (err?.status === 404) {
+            this.errorMessage = 'Job or part not found — please refresh and try again.';
+          } else {
+            this.errorMessage = err?.error?.message ?? 'An unexpected error occurred — please try again.';
+          }
+          this.isLoading = false;
+        }
+      });
+  }
+
+  releaseReservation(reservationId: number): void {
+    if (!window.confirm('Are you sure you want to release this reservation?')) {
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.reservationService.releaseReservation(reservationId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.isLoading = false;
+          this.loadParts();
+          this.loadReservations();
+        },
+        error: (err) => {
+          this.errorMessage = err?.error?.message ?? 'An unexpected error occurred — please try again.';
+          this.isLoading = false;
+        }
+      });
+  }
+
+  isActive(r: PartReservation): boolean {
+    return r.status === 'ACTIVE';
+  }
+}

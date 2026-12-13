@@ -1,0 +1,21 @@
+{
+  "name": "serviceforge-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for ServiceForge — exposes backend tools to Claude Code",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "node dist/test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.0.0"
+  }
+}

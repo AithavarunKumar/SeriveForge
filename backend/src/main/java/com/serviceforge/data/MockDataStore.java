@@ -2,6 +2,8 @@ package com.serviceforge.data;
 
 import com.serviceforge.model.Job;
 import com.serviceforge.model.JobStatus;
+import com.serviceforge.model.Part;
+import com.serviceforge.model.PartReservation;
 import com.serviceforge.model.Technician;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
@@ -23,7 +25,10 @@ public class MockDataStore {
 
     private final List<Technician> technicians = new ArrayList<>();
     private final List<Job> jobs = new ArrayList<>();
+    private final List<Part> parts = new ArrayList<>();
+    private final List<PartReservation> reservations = new ArrayList<>();
     private final AtomicLong jobIdSequence = new AtomicLong(1);
+    private final AtomicLong reservationIdSequence = new AtomicLong(1);
 
     @PostConstruct
     public void seed() {
@@ -43,6 +48,12 @@ public class MockDataStore {
         jobs.add(new Job(nextJobId(), 2L, "Globex", LocalDateTime.now().withHour(10).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().withHour(12).withMinute(0).withSecond(0).withNano(0),
                 JobStatus.SCHEDULED));
+
+        parts.add(new Part("FILTER-OIL-001", "Oil Filter", 15));
+        parts.add(new Part("BELT-DRIVE-002", "Drive Belt", 8));
+        parts.add(new Part("PUMP-WATER-003", "Water Pump", 4));
+        parts.add(new Part("VALVE-CTRL-004", "Control Valve", 12));
+        parts.add(new Part("SEAL-KIT-005", "Seal Kit", 6));
     }
 
     public List<Technician> getAllTechnicians() {
@@ -63,6 +74,10 @@ public class MockDataStore {
         return Collections.unmodifiableList(jobs);
     }
 
+    public Optional<Job> findJob(Long id) {
+        return jobs.stream().filter(j -> j.getId().equals(id)).findFirst();
+    }
+
     public Job save(Job job) {
         jobs.add(job);
         return job;
@@ -70,5 +85,40 @@ public class MockDataStore {
 
     public Long nextJobId() {
         return jobIdSequence.getAndIncrement();
+    }
+
+    public List<Part> getAllParts() {
+        return Collections.unmodifiableList(parts);
+    }
+
+    public Optional<Part> findPart(String partId) {
+        return parts.stream().filter(p -> p.getPartId().equals(partId)).findFirst();
+    }
+
+    public PartReservation saveReservation(PartReservation reservation) {
+        reservations.add(reservation);
+        return reservation;
+    }
+
+    public Long nextReservationId() {
+        return reservationIdSequence.getAndIncrement();
+    }
+
+    public List<PartReservation> getAllReservations() {
+        return Collections.unmodifiableList(reservations);
+    }
+
+    public Optional<PartReservation> findReservationById(Long id) {
+        return reservations.stream().filter(r -> r.getReservationId().equals(id)).findFirst();
+    }
+
+    public Optional<PartReservation> findReservationByRequestId(String requestId) {
+        return reservations.stream().filter(r -> requestId.equals(r.getRequestId())).findFirst();
+    }
+
+    public Optional<PartReservation> findActiveReservationByJobId(Long jobId) {
+        return reservations.stream()
+                .filter(r -> r.getJobId().equals(jobId) && "ACTIVE".equals(r.getStatus()))
+                .findFirst();
     }
 }
