@@ -1,12 +1,12 @@
 ---
 name: create-pr
-description: Create a draft PR for the current feature via GitHub MCP. Invoke explicitly with /create-pr. Requires GitHub MCP server configured in .mcp.json and GITHUB_PAT set in settings.local.json.
+description: Create a draft PR for the approved and pushed feature or bugfix branch via GitHub MCP. Can be invoked explicitly with /create-pr or by the orchestration human-approval gate. Requires GitHub MCP server configured in .mcp.json and GITHUB_PAT set in settings.local.json.
 ---
 
 # Create PR Skill
 
-Creates a **draft** PR for the current feature using the GitHub MCP server.
-Never merges. Never pushes application code. Read the instructions below before invoking.
+Creates a **draft** PR for the current feature or bugfix branch using the GitHub MCP server.
+When invoked by `pipeline/orchestration.md`, the orchestration must have already received human approval and pushed the newly created branch. Never merges. Never pushes application code. Read the instructions below before invoking.
 
 ## Config (read before any GitHub MCP call)
 

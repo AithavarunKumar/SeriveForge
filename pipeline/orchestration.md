@@ -18,7 +18,7 @@ That one line is the only input. Everything else below is how it gets turned int
 - **Skill it loads:** `.claude/skills/spec-generation-skill/SKILL.md`
 - **What it does:** takes the raw intent, asks what it needs to (scope, dependencies on prior features, definition of done), and commits a new file at `pipeline/features/feature-N-<slug>.md` following the same template as `pipeline/features/feature-1-technician-availability.md`.
 - **What it must check first:** every existing file under `pipeline/features/` and `pipeline/decisions/`, so the new spec correctly names what it depends on instead of guessing.
-- **Output:** one committed spec file. Nothing gets built yet.
+- **Output:** one new feature-spec file in the working tree. Nothing gets built or committed at this step.
 
 ### 2 — Developer (turns the spec into code)
 
@@ -44,7 +44,7 @@ That one line is the only input. Everything else below is how it gets turned int
 - **Checklist:** `.claude/rules/review-checklist-rule.md` (five areas: AC verification, code quality, security, rules compliance, design alignment).
 - **What it does:** independently reads the spec, the actual code, and the test results. Verifies the secrets-scan hook result from `.claude/hooks/scan-results.log`. Returns `Ship` or `No-Ship` with item-level verdicts.
 - **Invocation:** the orchestrator must invoke `review-agent` explicitly — do not rely on automatic delegation.
-- **Output:** the orchestrator saves the completed report to `docs/reviews/[story-id]-review.md`. A `No-Ship` verdict stops the pipeline immediately — do not proceed to step 5. A `Ship` verdict does NOT automatically commit, push, or raise a PR — it triggers the human approval gate in step 5.
+- **Output:** the orchestrator saves the completed report to `docs/reviews/[story-id]-review.md`. A `No-Ship` verdict stops the pipeline immediately — do not proceed to step 5. A `Ship` verdict does not perform Git operations automatically; it triggers the human approval gate for branch creation, commit, push, and draft PR.
 
 ### 5 — Human approval gate (runs only after a Ship verdict)
 
@@ -60,35 +60,38 @@ Remaining risks:          <anything the review flagged as a known limitation or 
 
 Then ask exactly:
 
-> **"Review passed. Do you approve committing these changes to the current branch?"**
+> **"Review passed. Do you approve creating a story/bug branch, committing these changes, pushing the branch, and raising a draft PR?"**
 
 **If the human explicitly approves:**
-- Commit all working-tree changes (new files, modified files) to the current branch.
-- Do not push to a remote.
-- Do not open a PR.
-- Both push and PR require a separate, explicit human request.
+- Create a new local branch according to the story or bug type and identifier:
+  - Feature: `feature/<story-id>-<short-slug>`
+  - Bug: `bugfix/<story-id>-<short-slug>`
+- Slugs must be lowercase, kebab-case, and derived from the title or spec name (for example, `bugfix/VAR-7-existing-reservations-list`).
+- Commit all working-tree changes (new files, modified files) on the new branch with a commit message derived from the story/bug and work completed (for example, `VAR-7: Fix existing reservations list refresh`).
+- Push the branch to the remote with `git push -u origin <new-branch>`.
+- Create a draft PR targeting the configured default base branch. The PR title and body must summarize the shipped work, tests, and Ship review.
+- PR creation does not authorize merging. Never merge the PR.
+- If branch creation, commit, push, or PR creation fails, stop and report the exact failure and remaining git state. Do not guess or silently continue.
 
 **If the human rejects or does not respond with approval:**
 - Leave all changes in the working tree exactly as they are.
-- Do not commit, push, or open a PR.
-- The human can inspect, adjust, or discard the files themselves.
+- Do not create a branch, commit, push, or open a PR.
+- The human can inspect, adjust, discard the files, or provide separate instructions.
 
-### Complete shipping sequence (APPROVED → human approval → commit → explicit push authorization → push → PR)
+### Complete shipping sequence (APPROVED → branch → commit → push → draft PR)
 
 After review returns `Ship`, the complete shipping sequence is:
 
-1. **APPROVED** — present the ship gate and request approval to commit.
-2. **Human approval** — the human explicitly approves committing the working-tree changes to the current branch.
-3. **Commit** — commit all approved changes locally. Stop; do not push or create a PR.
-4. **Explicit push authorization** — ask the human separately:
-   > "The changes are committed locally. Do you explicitly authorize pushing the current branch to the remote?"
-5. **Push** — only after an explicit "yes," run:
-   ```
-   git push -u origin <current-branch>
-   ```
-6. **Explicit PR request** — only after the push and only when the human separately invokes `/create-pr` or explicitly requests a PR, create a draft PR. The skill detects the current branch dynamically.
+1. **APPROVED** — present the ship gate and request approval to create the branch, commit, push, and raise a draft PR.
+2. **Human approval** — the human explicitly approves the complete shipping action.
+3. **Create branch** — create a story/bug branch from the approved base branch/workspace state; do not reuse or overwrite an existing branch.
+4. **Commit** — stage all approved working-tree changes and commit them with a story-derived commit message.
+5. **Push** — push the new branch: `git push -u origin <new-branch>`.
+6. **Draft PR** — use the create-PR workflow to open a draft PR for the new branch. The base is the configured default base branch.
 
-Never push automatically. Commit approval does not authorize pushing. PR creation does not authorize merging.
+A single approval authorizes this complete sequence. Push and PR creation require no separate approval after the human approves the ship gate above.
+
+Never merge a PR automatically. Never create or delete a branch unless explicitly approved by the shipping gate or a later human instruction.
 
 ---
 
@@ -113,7 +116,7 @@ Budget check → bugfix agent (self-contained) → passed? → AWAITING_HUMAN (s
 The same guardrails apply:
 - Budget is checked via `pipeline/token-tracker.js` **before** the bugfix agent runs. If the budget is tripped, the pipeline stops immediately without calling the agent.
 - If the bugfix agent returns `passed: false` (critic rejected after 3 internal retries), status is set to `NEEDS_HUMAN` and execution pauses until `approveResume(state)` is called.
-- After a successful fix, the same human approval gate from step 5 applies — `approveShip(state)` must be called before anything is committed. Changes are never auto-committed.
+- After a successful fix, the same human approval gate from step 5 applies. If the human approves, create a `bugfix/<story-id>-<short-slug>` branch, commit all approved changes, push the branch, and raise a draft PR. Changes are never committed, pushed, or submitted as a PR without that explicit approval.
 
 ## Memory lifecycle (applies to every step above)
 

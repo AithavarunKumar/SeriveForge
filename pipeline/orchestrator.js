@@ -241,13 +241,13 @@ export async function runPipeline(taskId, spec, agentRunners, tracker = null) {
   }
 
   // ── Human ship approval gate ──────────────────────────────────────────────
-  // Pipeline complete. Awaiting explicit human ship approval before commit.
+  // Pipeline complete. Awaiting explicit human ship approval before branch/commit/push/PR operations.
   state.status = 'AWAITING_HUMAN';
   logOrch(state, 'ship-gate-reached', {});
 
   return {
     status: 'AWAITING_HUMAN',
-    summary: `Task ${taskId}: implementation complete, all tests passed, review approved. Human ship approval required before committing.`,
+    summary: `Task ${taskId}: implementation complete, all tests passed, review approved. Human ship approval required before creating a story/bug branch, committing, pushing, and opening a draft PR.`,
     state,
     auditLog: getAuditLog(state),
   };
@@ -258,7 +258,7 @@ export async function runPipeline(taskId, spec, agentRunners, tracker = null) {
 /**
  * Approve shipping after a successful pipeline run.
  * Distinct from approveResume() which unblocks a guardrail escalation (NEEDS_HUMAN).
- * AWAITING_HUMAN = implementation done, waiting for human to say "commit this".
+ * AWAITING_HUMAN = implementation done, waiting for approval to create a branch, commit, push, and raise a draft PR.
  * NEEDS_HUMAN    = guardrail blocked, waiting for human to say "it's safe to retry".
  *
  * @param {object} state — from runPipeline result
@@ -320,13 +320,13 @@ export async function runBugFix(taskId, ruleFilePath, agentRunners, tracker = nu
     return { status: 'NEEDS_HUMAN', reason, state, auditLog: getAuditLog(state) };
   }
 
-  // Fix verified — human approval gate before committing.
+  // Fix verified — human approval gate before branch, commit, push, and draft PR operations.
   state.status = 'AWAITING_HUMAN';
   logOrch(state, 'ship-gate-reached', {});
 
   return {
     status: 'AWAITING_HUMAN',
-    summary: `Bug fix for ${ruleFilePath}: fix applied and verified. Human approval required before committing.`,
+    summary: `Bug fix for ${ruleFilePath}: fix applied and verified. Human approval required before creating a bugfix branch, committing, pushing, and opening a draft PR.`,
     state,
     auditLog: getAuditLog(state),
   };

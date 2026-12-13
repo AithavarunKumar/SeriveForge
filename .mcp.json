@@ -2,14 +2,19 @@
   "mcpServers": {
     "serviceforge": {
       "command": "node",
-      "args": ["mcp-server/dist/index.js"],
+      "args": [
+        "mcp-server/dist/index.js"
+      ],
       "env": {
         "SERVICEFORGE_BASE_URL": "http://localhost:8080"
       }
     },
     "github": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
       "env": {
         "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PAT}"
       }
