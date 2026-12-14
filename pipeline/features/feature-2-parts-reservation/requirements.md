@@ -31,8 +31,9 @@
 **AC-2 — Idempotency**
 - Given the same `requestId` is sent twice, the second call returns `200` with the original reservation; stock is not decremented twice.
 
-**AC-3 — Duplicate job reservation**
-- Given a reservation already exists for `jobId`, a new request (different `requestId`) returns `409 Conflict`.
+**AC-3 — Duplicate job/part reservation**
+- Given an ACTIVE reservation already exists for the same `jobId` and `partId`, a new request (different `requestId`) returns `409 Conflict`.
+- Different parts may each be reserved actively for the same `jobId`.
 
 **AC-4 — Invalid IDs**
 - Given an unknown `jobId` or `partId`, the API returns `404` with an `ApiError` body.

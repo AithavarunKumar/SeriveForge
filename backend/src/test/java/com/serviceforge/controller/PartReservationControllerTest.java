@@ -89,14 +89,37 @@ class PartReservationControllerTest {
         assertEquals(before - 2, after);
     }
 
-    // ── AC-3: Duplicate job reservation ──────────────────────────────────────
+    // ── AC-3: Duplicate reservation for the same job and part ────────────────
 
-    /** TC-05: Active reservation for same jobId with different requestId → 409 */
+    /** TC-05: Different parts can each be reserved actively for the same job. */
     @Test
-    void ac3_duplicateJobReservation_differentRequestId_returns409() {
-        controller.reserve(req(1L, "FILTER-OIL-001", 2, "req-first"));
+    void ac3_differentPartsForSameJob_return201() {
+        var first = controller.reserve(req(1L, "FILTER-OIL-001", 2, "req-first"));
         var second = controller.reserve(req(1L, "BELT-DRIVE-002", 1, "req-second"));
+        assertEquals(201, first.getStatusCode().value());
+        assertEquals(201, second.getStatusCode().value());
+    }
+
+    /** A second active reservation for the same job and part is rejected. */
+    @Test
+    void ac3_duplicateJobAndPart_differentRequestId_returns409() {
+        controller.reserve(req(1L, "FILTER-OIL-001", 2, "req-first-part"));
+        var second = controller.reserve(req(1L, "FILTER-OIL-001", 1, "req-second-part"));
         assertEquals(409, second.getStatusCode().value());
+    }
+
+    /** A released reservation for the same job and part does not block a later reservation. */
+    @Test
+    void ac3_releasedJobAndPart_canBeReservedAgain() {
+        var first = (PartReservation) controller.reserve(
+                req(1L, "FILTER-OIL-001", 1, "req-released-first")).getBody();
+        controller.release(first.getReservationId());
+
+        var second = controller.reserve(
+                req(1L, "FILTER-OIL-001", 1, "req-released-second"));
+
+        assertEquals(201, second.getStatusCode().value());
+        assertEquals("ACTIVE", ((PartReservation) second.getBody()).getStatus());
     }
 
     // ── AC-4: Invalid IDs ─────────────────────────────────────────────────────
@@ -137,12 +160,10 @@ class PartReservationControllerTest {
         assertEquals(before, after);
     }
 
-    // ── AC-6: Re-release ──────────────────────────────────────────────────────
-
-    /** TC-10: DELETE already-RELEASED reservation → 409, stock unchanged */
+    /** TC-10: Double DELETE idempotent, stock unchanged */
     @Test
-    void ac6_releaseAlreadyReleased_returns409() {
-        var created = (PartReservation) controller.reserve(req(1L, "FILTER-OIL-001", 2, "req-rr")).getBody();
+    void ac5_deleteTwice_idempotent() {
+        var created = (PartReservation) controller.reserve(req(1L, "FILTER-OIL-001", 3, "req-rst2")).getBody();
         controller.release(created.getReservationId());
         int stockAfterFirstRelease = dataStore.findPart("FILTER-OIL-001").get().getStockQuantity();
 

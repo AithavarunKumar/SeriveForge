@@ -62,9 +62,10 @@ public class PartReservationController {
             return ResponseEntity.status(404).body(new ApiError("No job with id " + req.getJobId()));
         }
 
-        // AC-3: only one active reservation per job
-        if (dataStore.findActiveReservationByJobId(req.getJobId()).isPresent()) {
-            return ResponseEntity.status(409).body(new ApiError("Active reservation already exists for job " + req.getJobId()));
+        // AC-3: one active reservation per job and part; different parts may be reserved for the same job
+        if (dataStore.findActiveReservationByJobAndPart(req.getJobId(), req.getPartId()).isPresent()) {
+            return ResponseEntity.status(409).body(new ApiError("Active reservation already exists for job " + req.getJobId()
+                    + " and part " + req.getPartId()));
         }
 
         // AC-4: part must exist

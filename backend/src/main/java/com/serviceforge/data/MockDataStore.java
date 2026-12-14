@@ -116,9 +116,11 @@ public class MockDataStore {
         return reservations.stream().filter(r -> requestId.equals(r.getRequestId())).findFirst();
     }
 
-    public Optional<PartReservation> findActiveReservationByJobId(Long jobId) {
+    public Optional<PartReservation> findActiveReservationByJobAndPart(Long jobId, String partId) {
         return reservations.stream()
-                .filter(r -> r.getJobId().equals(jobId) && "ACTIVE".equals(r.getStatus()))
+                .filter(r -> r.getJobId().equals(jobId)
+                        && r.getPartId().equals(partId)
+                        && "ACTIVE".equals(r.getStatus()))
                 .findFirst();
     }
 }
