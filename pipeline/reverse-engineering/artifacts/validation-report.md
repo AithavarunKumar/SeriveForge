@@ -6,10 +6,10 @@
 
 | Artifact | Exists | Non-empty | Result |
 |---|---|---:|---|
-| `source-inventory.md` | yes | 5726 bytes | PASS |
+| `source-inventory.md` | yes | 8988 bytes | PASS |
 | `technology-context.md` | yes | 884 bytes | PASS |
 | `dependency-map.md` | yes | 1874 bytes | PASS |
-| `cve-sast-secrets-report.md` | yes | 864 bytes | PASS |
+| `cve-sast-secrets-report.md` | yes | 871 bytes | PASS |
 | `nfr-baseline.md` | yes | 1275 bytes | PASS |
 | `compliance-map.md` | yes | 871 bytes | PASS |
 | `code-graph.md` | yes | 2151 bytes | PASS |

@@ -62,5 +62,19 @@
     "llds": 7,
     "scenarios": 9,
     "mechanicalChecks": "PASS"
+  },
+  "var10": {
+    "e1ScopeBaseline": "APPROVED",
+    "e1ArchitectureCorpus": "APPROVED",
+    "e1Evidence": "modernization/e1-java21-compatibility.md",
+    "e1ApprovedAt": "2026-12-15",
+    "e2TargetArchitecture": "APPROVED",
+    "e2Planning": "APPROVED_DOCUMENTATION_ONLY",
+    "e2Evidence": "modernization/e2/java21-target-architecture.md",
+    "implementationAuthorized": true,
+    "implementationVerified": true,
+    "reviewVerdict": "SHIP",
+    "reviewEvidence": "docs/reviews/VAR-10-review.md",
+    "shippingApproved": false
   }
 }

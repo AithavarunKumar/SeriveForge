@@ -6,7 +6,7 @@ This file is the entry point any coding agent (Claude Code, GitHub Copilot, Code
 
 **ServiceForge** is a Field Service Management platform: work orders, technician scheduling, parts inventory, a customer portal, SLA tracking, mobile dispatch. This boilerplate ships with **Feature 1 — Technician Availability Calendar** already built, as the worked reference for everything built on top of it.
 
-- **Backend:** Java 17, Spring Boot 3, in-memory mock data (no real database — this is a training boilerplate, not a production system).
+- **Backend:** Java 21, Spring Boot 3, in-memory mock data (no real database — this is a training boilerplate, not a production system).
 - **Frontend:** Angular, calling the backend REST API, mock data end to end.
 
 ## How to run it
