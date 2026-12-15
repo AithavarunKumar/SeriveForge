@@ -1,0 +1,9 @@
+{
+  "name": "review-tools",
+  "description": "PR review workflow for ServiceForge — create draft PRs and run the 5-area checklist review via GitHub MCP. Provides /review-tools:create-pr and /review-tools:review-pr skills and a read-only review-agent.",
+  "version": "1.0.1",
+  "author": {
+    "name": "ServiceForge Team"
+  },
+  "keywords": ["review", "pr", "github", "checklist", "quality-gate"]
+}

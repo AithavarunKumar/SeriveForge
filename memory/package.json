@@ -1,0 +1,24 @@
+{
+  "name": "serviceforge-memory",
+  "version": "1.0.0",
+  "description": "Memory database setup for ServiceForge AI agents",
+  "engines": {
+    "node": ">=24"
+  },
+  "type": "module",
+  "scripts": {
+    "setup": "node src/setup.js",
+    "verify": "node src/verify.js",
+    "demo": "node src/demo.js",
+    "verify-integration": "node src/verify-integration.js"
+  },
+  "dependencies": {
+    "@xenova/transformers": "^2.17.2",
+    "dotenv": "^16.4.5",
+    "pg": "^8.13.0"
+  },
+  "allowScripts": {
+    "protobufjs@6.11.6": true,
+    "sharp@0.32.6": true
+  }
+}
